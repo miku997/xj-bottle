@@ -2,10 +2,10 @@
  * 入口：
  * 封面（点任意处进全屏/全视图）→ 点瓶子推镜进瓶内 → 轻点切换圣诞树/名字 → 双指捏合缩小回瓶外。
  */
-import { RoomScene } from './room.js';
-import { InsideScene } from './scene3d.js';
-import { MusicBox } from './audio.js';
-import { GestureController } from './gesture.js';
+import { RoomScene } from './room.js?v=3';
+import { InsideScene } from './scene3d.js?v=3';
+import { MusicBox } from './audio.js?v=3';
+import { GestureController } from './gesture.js?v=3';
 
 const $ = (sel) => document.querySelector(sel);
 const body = document.body;
@@ -69,8 +69,7 @@ const previewMode = Boolean(PREVIEW);
 const gateOverride = FORCE_GATE;
 
 const DEFAULT_GREETING = { line1: '', line2: '圣诞快乐' };
-const GREETING_KEY = 'xj-greeting-v2';
-const LEGACY_GREETING_KEY = 'xj-greeting-v1';
+const GREETING_KEY = 'xj-greeting-v3';
 let greeting = { ...DEFAULT_GREETING };
 
 /* ------------------------------------------------------------------ */
@@ -110,21 +109,11 @@ function sanitizeLine(value, max = 10) {
 function loadGreeting() {
     let next = { ...DEFAULT_GREETING };
     try {
-        let raw = localStorage.getItem(GREETING_KEY);
-        if (!raw) {
-            // 旧版本地缓存迁移：旧默认“许静雯 + 圣诞快乐”不再沿用，自定义过的名字保留
-            const oldRaw = localStorage.getItem(LEGACY_GREETING_KEY);
-            if (oldRaw) {
-                const old = JSON.parse(oldRaw);
-                const l1 = sanitizeLine(old?.line1 ?? '');
-                const l2 = sanitizeLine(old?.line2 ?? '');
-                const isOldDefault = l1 === '许静雯' && l2 === '圣诞快乐';
-                if ((l1 || l2) && !isOldDefault) {
-                    next = { line1: l1, line2: l2 };
-                    localStorage.setItem(GREETING_KEY, JSON.stringify(next));
-                }
-            }
-        } else {
+        // 清掉旧版本的本地文字缓存（旧默认名字 / 之前保存的旧设置），保证打开就是干净的“圣诞快乐”
+        localStorage.removeItem('xj-greeting-v1');
+        localStorage.removeItem('xj-greeting-v2');
+        const raw = localStorage.getItem(GREETING_KEY);
+        if (raw) {
             const saved = JSON.parse(raw);
             if (saved && typeof saved.line1 === 'string' && typeof saved.line2 === 'string') {
                 const l1 = sanitizeLine(saved.line1);
