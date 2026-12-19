@@ -68,8 +68,9 @@ let wxGateOpen = false;
 const previewMode = Boolean(PREVIEW);
 const gateOverride = FORCE_GATE;
 
-const DEFAULT_GREETING = { line1: '许静雯', line2: '圣诞快乐' };
-const GREETING_KEY = 'xj-greeting-v1';
+const DEFAULT_GREETING = { line1: '', line2: '圣诞快乐' };
+const GREETING_KEY = 'xj-greeting-v2';
+const LEGACY_GREETING_KEY = 'xj-greeting-v1';
 let greeting = { ...DEFAULT_GREETING };
 
 /* ------------------------------------------------------------------ */
@@ -105,12 +106,25 @@ function sanitizeLine(value, max = 10) {
     return [...String(value ?? '').replace(/\s+/g, ' ').trim()].slice(0, max).join('');
 }
 
-/** 读取设置：网址参数 ?name=...&wish=... 优先；其次本地保存；最后默认“许静雯 / 圣诞快乐”。 */
+/** 读取设置：网址参数 ?name=...&wish=... 优先；其次本地保存；默认只显示「圣诞快乐」。 */
 function loadGreeting() {
     let next = { ...DEFAULT_GREETING };
     try {
-        const raw = localStorage.getItem(GREETING_KEY);
-        if (raw) {
+        let raw = localStorage.getItem(GREETING_KEY);
+        if (!raw) {
+            // 旧版本地缓存迁移：旧默认“许静雯 + 圣诞快乐”不再沿用，自定义过的名字保留
+            const oldRaw = localStorage.getItem(LEGACY_GREETING_KEY);
+            if (oldRaw) {
+                const old = JSON.parse(oldRaw);
+                const l1 = sanitizeLine(old?.line1 ?? '');
+                const l2 = sanitizeLine(old?.line2 ?? '');
+                const isOldDefault = l1 === '许静雯' && l2 === '圣诞快乐';
+                if ((l1 || l2) && !isOldDefault) {
+                    next = { line1: l1, line2: l2 };
+                    localStorage.setItem(GREETING_KEY, JSON.stringify(next));
+                }
+            }
+        } else {
             const saved = JSON.parse(raw);
             if (saved && typeof saved.line1 === 'string' && typeof saved.line2 === 'string') {
                 const l1 = sanitizeLine(saved.line1);
@@ -280,8 +294,8 @@ function loadFonts() {
         try {
             await Promise.race([
                 Promise.all([
-                    document.fonts.load('600 282px "XJ Cute"', '许静雯圣诞快乐'),
-                    document.fonts.load('400 16px "XJ Cute"', '许静雯圣诞快乐'),
+                    document.fonts.load('600 282px "XJ Cute"', '圣诞快乐'),
+                    document.fonts.load('400 16px "XJ Cute"', '圣诞快乐'),
                     document.fonts.load('500 24px "Fredoka"', 'MERRY CHRISTMAS'),
                 ]).then(() => document.fonts.ready),
                 wait(2800),
@@ -369,7 +383,7 @@ function init() {
     room.start();
     requestAnimationFrame(() => body.classList.add('ready'));
 
-    // 字体加载完后再采样“许静雯 / 圣诞快乐”的字形
+    // 字体加载完后再采样自定义文字的字形（默认只有“圣诞快乐”）
     loadFonts();
 
     // 手势模型在后台先加载；摄像头等用户第一次点击后再申请

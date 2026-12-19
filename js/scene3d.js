@@ -1,6 +1,6 @@
 /**
  * 瓶内世界 · Three.js
- * 金色粒子圣诞树 ⇄ 粒子拼成的「许静雯 / 圣诞快乐」
+ * 金色粒子圣诞树 ⇄ 粒子拼成的自定义文字（默认「圣诞快乐」）
  * 背景：深空、星尘、飘雪、散景光斑；Bloom 让金色发光。
  */
 import * as THREE from 'three';
@@ -337,7 +337,7 @@ export class InsideScene {
         this.textReady = false;
         this.textSamples = null;
         this.textAspect = 1.8;
-        this.greeting = { line1: '许静雯', line2: '圣诞快乐' };
+        this.greeting = { line1: '', line2: '圣诞快乐' };
 
         this._initRenderer();
         this._initWorld();
