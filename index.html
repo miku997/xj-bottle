@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#03050a">
+    <meta name="color-scheme" content="dark">
+    <title>Merry Christmas</title>
+    <meta name="description" content="瓶子里下雪的圣诞夜。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Merry Christmas">
+    <meta property="og:description" content="瓶子里下雪的圣诞夜。">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="./vendor/fonts/XJCute.full.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./vendor/fonts/Fredoka-Medium.subset.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./css/style.css">
+    <script>
+        // 竖着拿手机时直接把整个舞台旋转 90°，一打开就是横屏构图；不需要按钮，也没有提示页。
+        if (window.innerHeight > window.innerWidth * 1.02) {
+            document.documentElement.classList.add('rotate-stage');
+        }
+    </script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./vendor/three/build/three.module.min.js",
+            "three/addons/": "./vendor/three/addons/"
+        }
+    }
+    </script>
+</head>
+<body>
+<div id="app">
+    <canvas id="room" aria-hidden="true"></canvas>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="inside-vignette" aria-hidden="true"></div>
+
+    <div id="brand" aria-hidden="true">
+        <span>MERRY</span>
+        <span>CHRISTMAS</span>
+    </div>
+
+    <button id="name-btn" type="button" aria-label="输入树上的字">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20l1-4.2L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M14 6.8l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>改名字</span>
+    </button>
+
+    <button id="sound-toggle" type="button" aria-label="关闭音乐" title="音乐开关">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.6v4.8h3.1l4.5 3.7V5.9L7.1 9.6H4Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+            <path class="wave" d="M14.9 9.3a4.1 4.1 0 0 1 0 5.4M17.4 6.9a7.6 7.6 0 0 1 0 10.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+            <path class="mute-line" d="M15.2 9.4l4.2 5.2M19.4 9.4l-4.2 5.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+        </svg>
+    </button>
+
+    <div id="flash" aria-hidden="true"></div>
+
+    <div id="cover">
+        <button id="start-btn" type="button" aria-label="进入全屏"></button>
+        <button id="bottle-btn" type="button" aria-label="进入瓶中"></button>
+    </div>
+
+    <div id="wechat-gate" class="gate gate-wx" role="dialog" aria-modal="true" aria-labelledby="wx-title">
+        <div class="gate-card">
+            <p class="gate-eyebrow">MERRY CHRISTMAS</p>
+            <h2 id="wx-title" class="gate-title">请用手机浏览器打开</h2>
+            <p class="gate-text">微信里的摄像头和音乐可能无法正常工作。<br>点右上角 ···，选择「在浏览器中打开」。</p>
+            <p id="wx-platform" class="gate-small">iPhone 选「在默认浏览器中打开」，安卓选「在浏览器打开」。</p>
+            <div class="gate-actions">
+                <button id="copy-link" class="gate-btn" type="button">复制链接</button>
+                <button id="wechat-continue" class="gate-link" type="button">仍然在微信里继续</button>
+            </div>
+            <input id="link-box" class="link-box" type="text" readonly aria-label="页面链接" hidden>
+        </div>
+    </div>
+
+    <div id="fatal" class="gate" role="alert" hidden>
+        <div class="gate-card">
+            <h2 class="gate-title">这个浏览器没能打开瓶中的世界</h2>
+            <p class="gate-text">请刷新页面，或换用 Safari / Chrome 再试。</p>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<video id="cam" playsinline muted autoplay aria-hidden="true" tabindex="-1"></video>
+<pre id="gdebug-hud" aria-hidden="true" hidden></pre>
+
+<div id="name-modal" aria-hidden="true">
+    <div class="name-panel" role="dialog" aria-modal="true" aria-labelledby="name-title">
+        <p class="panel-eyebrow">MERRY CHRISTMAS</p>
+        <h2 id="name-title" class="panel-title">圣诞树要变成什么字？</h2>
+        <label class="name-field">
+            <span>名字（大字）</span>
+            <input id="line1-input" type="text" maxlength="10" placeholder="例如：许静雯" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+        </label>
+        <label class="name-field">
+            <span>祝福语（小字）</span>
+            <input id="line2-input" type="text" maxlength="10" placeholder="例如：圣诞快乐" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        </label>
+        <p class="name-hint">任意一行留空就不显示那一行；两行都留空会只显示「圣诞快乐」。可以填「名字＋圣诞快乐」，也可以只留名字。</p>
+        <div class="panel-actions">
+            <button id="name-reset" class="panel-link" type="button">恢复默认</button>
+            <span class="panel-spacer"></span>
+            <button id="name-cancel" class="panel-btn panel-ghost" type="button">取消</button>
+            <button id="name-save" class="panel-btn" type="button">保存</button>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
